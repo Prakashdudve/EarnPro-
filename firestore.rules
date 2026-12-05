@@ -1,0 +1,294 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'dudweprakashdudve@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             (!('phoneMasked' in data) || (data.phoneMasked is string && data.phoneMasked.size() <= 32)) &&
+             data.role in ['USER', 'ADVERTISER', 'ADMIN'] &&
+             data.status in ['ACTIVE', 'SUSPENDED'] &&
+             data.balanceInr is number && data.balanceInr >= 0 && data.balanceInr <= 10000000 &&
+             data.pendingInr is number && data.pendingInr >= 0 && data.pendingInr <= 10000000 &&
+             data.lifetimeInr is number && data.lifetimeInr >= 0 && data.lifetimeInr <= 10000000 &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 24 &&
+             (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 24)) &&
+             data.referralCount is int && data.referralCount >= 0 && data.referralCount <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWalletTx(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.type in ['WELCOME_BONUS', 'EARN_TASK', 'REFERRAL_BONUS', 'PLATFORM_COMMISSION', 'SIMULATED_WITHDRAWAL'] &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
+             data.amountInr is number && data.amountInr >= -1000000 && data.amountInr <= 1000000 &&
+             data.commissionInr is number && data.commissionInr >= 0 && data.commissionInr <= 1000000 &&
+             data.simulatedOnly is bool && data.simulatedOnly == true &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCampaign(data) {
+      return data.advertiserId is string && data.advertiserId.size() >= 1 && data.advertiserId.size() <= 128 &&
+             data.advertiserName is string && data.advertiserName.size() >= 2 && data.advertiserName.size() <= 60 &&
+             data.title is string && data.title.size() >= 5 && data.title.size() <= 80 &&
+             data.category in ['APPS', 'GAMES', 'WEBSITES', 'YOUTUBE', 'FACEBOOK', 'INSTAGRAM'] &&
+             data.targetUrl is string && data.targetUrl.size() >= 10 && data.targetUrl.size() <= 300 && data.targetUrl.matches('^https?://.*') &&
+             data.description is string && data.description.size() >= 15 && data.description.size() <= 500 &&
+             data.status in ['PENDING_REVIEW', 'APPROVED', 'PAUSED', 'REJECTED'] &&
+             data.budgetInr is number && data.budgetInr >= 100 && data.budgetInr <= 100000 &&
+             data.commissionInr is number && data.commissionInr >= data.budgetInr * 0.39 && data.commissionInr <= data.budgetInr * 0.41 &&
+             data.participantPoolInr is number && (data.commissionInr + data.participantPoolInr) >= data.budgetInr - 0.05 && (data.commissionInr + data.participantPoolInr) <= data.budgetInr + 0.05 &&
+             data.rewardPerTaskInr is number && data.rewardPerTaskInr >= 5 && data.rewardPerTaskInr <= data.participantPoolInr &&
+             data.spentParticipantInr is number && data.spentParticipantInr >= 0 && data.spentParticipantInr <= data.participantPoolInr + 0.05 &&
+             data.allocatedCommissionInr is number && data.allocatedCommissionInr >= 0 && data.allocatedCommissionInr <= data.commissionInr + 0.05 &&
+             data.completionsCount is int && data.completionsCount >= 0 && data.completionsCount <= 100000 &&
+             data.sponsoredDisclosure is bool && data.sponsoredDisclosure == true &&
+             data.termsAccepted is bool && data.termsAccepted == true &&
+             (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubmission(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userDisplayName is string && data.userDisplayName.size() >= 2 && data.userDisplayName.size() <= 60 &&
+             isValidId(data.campaignId) &&
+             data.campaignTitle is string && data.campaignTitle.size() >= 3 && data.campaignTitle.size() <= 80 &&
+             data.advertiserId is string && data.advertiserId.size() >= 1 && data.advertiserId.size() <= 128 &&
+             data.rewardInr is number && data.rewardInr >= 5 && data.rewardInr <= 5000 &&
+             data.commissionShareInr is number && data.commissionShareInr >= 0 && data.commissionShareInr <= 5000 &&
+             data.proofHandle is string && data.proofHandle.size() >= 2 && data.proofHandle.size() <= 80 &&
+             data.proofNote is string && data.proofNote.size() >= 10 && data.proofNote.size() <= 400 &&
+             (!('proofImageUri' in data) || (data.proofImageUri is string && data.proofImageUri.size() <= 300)) &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWithdrawal(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userDisplayName is string && data.userDisplayName.size() >= 2 && data.userDisplayName.size() <= 60 &&
+             data.rewardType in ['SIMULATED_VOUCHER', 'SIMULATED_CREDIT'] &&
+             data.amountInr is number && data.amountInr >= 100 && data.amountInr <= 100000 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.simulatedOnly is bool && data.simulatedOnly == true &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReferral(data) {
+      return data.referrerId is string && data.referrerId.size() >= 1 && data.referrerId.size() <= 128 &&
+             data.referredUserId is string && data.referredUserId.size() >= 1 && data.referredUserId.size() <= 128 &&
+             data.referredUserName is string && data.referredUserName.size() >= 2 && data.referredUserName.size() <= 60 &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 24 &&
+             data.bonusInr is number && data.bonusInr >= 10 && data.bonusInr <= 500 &&
+             data.status in ['PENDING', 'CREDITED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'status', 'balanceInr', 'pendingInr', 'lifetimeInr', 'referralCode', 'referralCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'phoneMasked', 'role', 'status', 'balanceInr', 'pendingInr', 'lifetimeInr', 'referralCode', 'referredBy', 'referralCount', 'createdAt', 'updatedAt']) &&
+                       incoming().role in ['USER', 'ADVERTISER'] &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().balanceInr == 50 &&
+                       incoming().pendingInr == 0 &&
+                       incoming().lifetimeInr == 50 &&
+                       incoming().referralCount == 0;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().referralCode == existing().referralCode &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'balanceInr', 'pendingInr', 'lifetimeInr', 'referralCount', 'updatedAt'])) ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().status == existing().status &&
+                           (
+                             (incoming().role in ['USER', 'ADVERTISER'] && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneMasked', 'role', 'updatedAt'])) ||
+                             (!('referredBy' in existing()) && 'referredBy' in incoming() && incoming().diff(existing()).affectedKeys().hasOnly(['referredBy', 'updatedAt'])) ||
+                             (incoming().balanceInr < existing().balanceInr && incoming().balanceInr >= 0 && incoming().diff(existing()).affectedKeys().hasOnly(['balanceInr', 'updatedAt']))
+                           )
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /wallet_transactions/{txId} {
+        allow get: if isSignedIn() && isValidId(txId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow create: if isSignedIn() &&
+                         isValidId(txId) &&
+                         isValidWalletTx(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'type', 'title', 'amountInr', 'commissionInr', 'simulatedOnly', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'type', 'title', 'amountInr', 'commissionInr', 'simulatedOnly', 'createdAt']) &&
+                         (
+                           isAdmin() ||
+                           (
+                             request.auth.uid == userId &&
+                             (
+                               (incoming().type == 'WELCOME_BONUS' && incoming().amountInr == 50 && incoming().commissionInr == 0) ||
+                               (incoming().type == 'SIMULATED_WITHDRAWAL' && incoming().amountInr <= -100 && incoming().commissionInr == 0)
+                             )
+                           )
+                         );
+        allow update, delete: if false;
+      }
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if isSignedIn() && isValidId(campaignId) && (existing().status == 'APPROVED' || existing().advertiserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.status == 'APPROVED' || resource.data.advertiserId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(campaignId) &&
+                       isValidCampaign(incoming()) &&
+                       incoming().advertiserId == request.auth.uid &&
+                       incoming().status == 'PENDING_REVIEW' &&
+                       incoming().spentParticipantInr == 0 &&
+                       incoming().allocatedCommissionInr == 0 &&
+                       incoming().completionsCount == 0 &&
+                       incoming().keys().hasAll(['advertiserId', 'advertiserName', 'title', 'category', 'targetUrl', 'description', 'status', 'budgetInr', 'commissionInr', 'participantPoolInr', 'rewardPerTaskInr', 'spentParticipantInr', 'allocatedCommissionInr', 'completionsCount', 'sponsoredDisclosure', 'termsAccepted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['advertiserId', 'advertiserName', 'title', 'category', 'targetUrl', 'description', 'status', 'budgetInr', 'commissionInr', 'participantPoolInr', 'rewardPerTaskInr', 'spentParticipantInr', 'allocatedCommissionInr', 'completionsCount', 'sponsoredDisclosure', 'termsAccepted', 'rejectionReason', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(campaignId) &&
+                       isValidCampaign(incoming()) &&
+                       incoming().advertiserId == existing().advertiserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rejectionReason', 'spentParticipantInr', 'allocatedCommissionInr', 'completionsCount', 'updatedAt'])) ||
+                         (existing().advertiserId == request.auth.uid && existing().status in ['APPROVED', 'PAUSED'] && incoming().status in ['APPROVED', 'PAUSED'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if false;
+    }
+
+    match /submissions/{submissionId} {
+      allow get: if isSignedIn() && isValidId(submissionId) && (existing().userId == request.auth.uid || existing().advertiserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.advertiserId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(submissionId) &&
+                       isValidSubmission(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['userId', 'userDisplayName', 'campaignId', 'campaignTitle', 'advertiserId', 'rewardInr', 'commissionShareInr', 'proofHandle', 'proofNote', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userDisplayName', 'campaignId', 'campaignTitle', 'advertiserId', 'rewardInr', 'commissionShareInr', 'proofHandle', 'proofNote', 'proofImageUri', 'status', 'reviewNote', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId)) &&
+                       get(/databases/$(database)/documents/campaigns/$(incoming().campaignId)).data.status == 'APPROVED';
+
+      allow update: if isSignedIn() &&
+                       isValidId(submissionId) &&
+                       isValidSubmission(incoming()) &&
+                       isAdmin() &&
+                       existing().status == 'PENDING' &&
+                       incoming().userId == existing().userId &&
+                       incoming().campaignId == existing().campaignId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow get: if isSignedIn() && isValidId(withdrawalId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(withdrawalId) &&
+                       isValidWithdrawal(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['userId', 'userDisplayName', 'rewardType', 'amountInr', 'status', 'simulatedOnly', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userDisplayName', 'rewardType', 'amountInr', 'note', 'status', 'simulatedOnly', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(withdrawalId) &&
+                       isValidWithdrawal(incoming()) &&
+                       isAdmin() &&
+                       existing().status == 'PENDING' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isSignedIn() && isValidId(referralId) && (existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.referrerId == request.auth.uid || resource.data.referredUserId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(referralId) &&
+                       isValidReferral(incoming()) &&
+                       incoming().referredUserId == request.auth.uid &&
+                       incoming().referrerId != request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['referrerId', 'referredUserId', 'referredUserName', 'referralCode', 'bonusInr', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['referrerId', 'referredUserId', 'referredUserName', 'referralCode', 'bonusInr', 'status', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(referralId) &&
+                       isValidReferral(incoming()) &&
+                       isAdmin() &&
+                       existing().status == 'PENDING' &&
+                       incoming().referrerId == existing().referrerId &&
+                       incoming().referredUserId == existing().referredUserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

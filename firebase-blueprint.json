@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "EarnPro member or advertiser profile with simulated demo INR (₹) balances.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "phoneMasked": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ADVERTISER", "ADMIN"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "balanceInr": { "type": "number", "description": "Demo-only available ₹ balance" },
+        "pendingInr": { "type": "number", "description": "Demo-only pending ₹ awaiting verification" },
+        "lifetimeInr": { "type": "number", "description": "Demo-only lifetime earned ₹" },
+        "referralCode": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "referralCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "role", "status", "balanceInr", "pendingInr", "lifetimeInr", "referralCode", "referralCount", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Transparent sponsored campaign with 40% platform commission and 60% participant reward allocation in ₹ (DEMO).",
+      "type": "object",
+      "properties": {
+        "advertiserId": { "type": "string" },
+        "advertiserName": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["APPS", "GAMES", "WEBSITES", "YOUTUBE", "FACEBOOK", "INSTAGRAM"] },
+        "targetUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "APPROVED", "PAUSED", "REJECTED"] },
+        "budgetInr": { "type": "number" },
+        "commissionInr": { "type": "number" },
+        "participantPoolInr": { "type": "number" },
+        "rewardPerTaskInr": { "type": "number" },
+        "spentParticipantInr": { "type": "number" },
+        "allocatedCommissionInr": { "type": "number" },
+        "completionsCount": { "type": "integer" },
+        "sponsoredDisclosure": { "type": "boolean" },
+        "termsAccepted": { "type": "boolean" },
+        "rejectionReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["advertiserId", "advertiserName", "title", "category", "targetUrl", "description", "status", "budgetInr", "commissionInr", "participantPoolInr", "rewardPerTaskInr", "spentParticipantInr", "allocatedCommissionInr", "completionsCount", "sponsoredDisclosure", "termsAccepted", "createdAt", "updatedAt"]
+    },
+    "TaskSubmission": {
+      "title": "TaskSubmission",
+      "description": "Legitimate participation proof; rewards allocate only after Admin verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userDisplayName": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "campaignTitle": { "type": "string" },
+        "advertiserId": { "type": "string" },
+        "rewardInr": { "type": "number" },
+        "commissionShareInr": { "type": "number" },
+        "proofHandle": { "type": "string" },
+        "proofNote": { "type": "string" },
+        "proofImageUri": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userDisplayName", "campaignId", "campaignTitle", "advertiserId", "rewardInr", "commissionShareInr", "proofHandle", "proofNote", "status", "createdAt", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable simulated INR (₹) demo ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["WELCOME_BONUS", "EARN_TASK", "REFERRAL_BONUS", "PLATFORM_COMMISSION", "SIMULATED_WITHDRAWAL"] },
+        "title": { "type": "string" },
+        "amountInr": { "type": "number" },
+        "commissionInr": { "type": "number" },
+        "simulatedOnly": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "amountInr", "commissionInr", "simulatedOnly", "createdAt"]
+    },
+    "SimulatedWithdrawal": {
+      "title": "SimulatedWithdrawal",
+      "description": "Demo-only withdrawal simulation (no real money, UPI, or bank details).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userDisplayName": { "type": "string" },
+        "rewardType": { "type": "string", "enum": ["SIMULATED_VOUCHER", "SIMULATED_CREDIT"] },
+        "amountInr": { "type": "number" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "simulatedOnly": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userDisplayName", "rewardType", "amountInr", "status", "simulatedOnly", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Demo referral attribution record.",
+      "type": "object",
+      "properties": {
+        "referrerId": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referredUserName": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "bonusInr": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "CREDITED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerId", "referredUserId", "referredUserName", "referralCode", "bonusInr", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and simulated demo ₹ balance."
+    },
+    "/users/{userId}/wallet_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable simulated ₹ wallet ledger."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Sponsored campaigns with 40/60 ₹ revenue-sharing."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/TaskSubmission" },
+      "description": "Legitimate participation proof submissions."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/SimulatedWithdrawal" },
+      "description": "Demo-only simulated withdrawal requests."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referral attribution records."
+    }
+  }
+}
