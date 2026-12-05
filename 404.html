@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070B16" />
+  <title>EarnPro — Redirecting</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="auth-container">
+    <section class="card card-accent">
+      <h2>EarnPro Static Web</h2>
+      <p class="muted">Redirecting you back to the EarnPro workspace...</p>
+      <a href="./index.html" class="btn btn-primary btn-block">Open EarnPro</a>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var ALLOWED = ["home", "tasks", "promote", "advertiser", "wallet", "referrals", "admin", "auth"];
+      var parts = window.location.pathname.replace(/\/+$/, "").split("/");
+      var last = (parts[parts.length - 1] || "home").toLowerCase();
+      var targetHash = ALLOWED.indexOf(last) >= 0 ? "#/" + last : "#/home";
+      window.location.replace("./" + targetHash);
+    })();
+  </script>
+</body>
+</html>
